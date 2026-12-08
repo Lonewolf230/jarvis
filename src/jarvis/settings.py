@@ -11,10 +11,11 @@ class Settings(BaseSettings):
     VAULT_DIR: str = '/Users/manish/Manish Docs/Obsidian'
     VAULT_NAME: str = 'JarvisNotes'
     EMBEDDING_MODEL: str = 'text-embedding-3-small'
-    ALLOWED_FILE_TYPES : list[str] = ["pdf","docx","text","md"]
+    ALLOWED_FILE_TYPES : list[str] = ["pdf","docx","txt","md"]
     CHUNK_OVERLAP : int = 80
     CHUNK_SIZE : int = 500
     COLLECTION : str = "Notes"
+    DISABLED_TOOLS : list[str] = []  # only the evals set this (env var, JSON list): the corpus suite turns web_search off
 
         
 settings = Settings()

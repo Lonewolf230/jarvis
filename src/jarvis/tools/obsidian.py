@@ -12,7 +12,7 @@ from jarvis.logger import setup_logger
 from jarvis.guardrails import REDACTED
 from jarvis.settings import settings
 from jarvis.tools.tools import untrusted
-from jarvis.utils.store import Store
+from jarvis.utils.store import store
 
 logger = setup_logger('obsidian')
 
@@ -94,18 +94,13 @@ def reindex(p: Path) -> str:
     file_id = p.relative_to(VAULT).as_posix()
     st = p.stat()
     to_utc = lambda t: datetime.fromtimestamp(t, tz=timezone.utc)
-    store = None
     try:
         logger.info(f"Re-indexing file : {p}")
-        store = Store()
         n = Ingester(store).reindex(file_id, p.read_bytes(), to_utc(getattr(st, "st_birthtime", st.st_mtime)), to_utc(st.st_mtime))
         return f"indexed {n} chunks of {file_id}"
     except Exception as e:
         logger.error(f"Reindex of {file_id} failed: {e}")
         return "note saved but indexing failed, so it is not searchable yet"
-    finally:
-        if store:
-            store.close()
 
 def render_markdown(content: str) -> None:
     """

@@ -16,6 +16,7 @@ import atexit
 import json
 from jarvis.logger import setup_logger
 logger = setup_logger('agent_lg')
+approval_logger = setup_logger('approval')
 
 from jarvis.guardrails import CANARY, check_input, check_output
 from jarvis.settings import settings
@@ -36,13 +37,14 @@ atexit.register(store.close)
 checkpointer = PostgresSaver(pool)
 checkpointer.setup()
 
-tools = [tool(web_search), tool(search_documents),tool(write_note),tool(read_note),tool(list_notes)] 
+tools = [t for t in (tool(web_search), tool(search_documents),tool(write_note),tool(read_note),tool(list_notes)) if t.name not in settings.DISABLED_TOOLS]
 MODEL = "gpt-5.6-luna"  # same as llm_utils
 
 INSTRUCTIONS = """You are Jarvis, my very own AI assistant.
 
 Answers:
 - Cite every claim taken from a source: the document name for search_documents, the URL for web_search, the note path for read_note.
+- For questions about the user's own notes, uploads or company material, call search_documents first. Use web_search for outside or current information, or when the documents do not have the answer, and say which source each claim came from.
 - If the tools do not answer the question, say you don't know. Do not guess.
 - Do not run code.
 - If a tool call was blocked or declined earlier, try it again when the user asks again; the mode may have changed.
@@ -78,11 +80,14 @@ def approve_node(state: MessagesState,config: RunnableConfig) -> Command[Literal
         if mode=="auto" :
             continue
         if mode == "safe" and call["name"] in SENSITIVE and interrupt({"action": call["name"], "args": call["args"]}) != "yes":
+            approval_logger.info(f"User declined tool call: {call['name']}")
             denied = [ToolMessage(content="The user declined this call. Nothing was run.", tool_call_id=c["id"]) for c in calls]
             return Command(goto="agent", update={"messages": denied})
         if mode == "read_only" and call["name"] in MODES["read_only"]["deny"]:
+            approval_logger.info(f"Tool call blocked in read-only mode: {call['name']}")
             denied = [ToolMessage(content="This call was blocked in the current mode. Nothing was run. The user can change modes, so try again if they ask again.", tool_call_id=c["id"]) for c in calls]
             return Command(goto="agent", update={"messages": denied})
+    approval_logger.info(f"User approved tool calls: {[c['name'] for c in calls if mode != 'auto']}")
     return Command(goto="tools")
 
 def agent(state:MessagesState):

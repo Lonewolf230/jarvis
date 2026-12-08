@@ -11,7 +11,7 @@ from watchdog.observers import Observer
 
 from jarvis.logger import setup_logger
 from jarvis.tools.obsidian import VAULT, reindex
-from jarvis.utils.store import Store
+from jarvis.utils.store import store
 
 logger = setup_logger('watcher')
 
@@ -26,12 +26,11 @@ def sync(p: Path) -> None:
         logger.info(reindex(p))
         return
     file_id = p.relative_to(VAULT).as_posix()
-    store = Store()
     try:
         store.delete_file(file_id)
         logger.info(f"Deleted chunks of {file_id}")
-    finally:
-        store.close()
+    except Exception as e:
+        logger.error(f"Failed to delete chunks of {file_id}: {e}")
 
 
 class Handler(FileSystemEventHandler):

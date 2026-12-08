@@ -21,3 +21,6 @@ weaviate_data/
 company_policy*/
 northstar*/
 postgres_data/
+redis_data/
+evals/results/
+evals/.vault_tmp/

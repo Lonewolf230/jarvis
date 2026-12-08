@@ -1,4 +1,3 @@
-version: '3.4'
 
 services:
   weaviate:
@@ -38,6 +37,23 @@ services:
       - ./postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U jarvis"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: redis:7.0.11
+    container_name: redis-jarvis
+    restart: on-failure:0
+    ports:
+      - 6379:6379
+    volumes:
+      - ./redis_data:/data
+    command: redis-server --requirepass jarvis --maxmemory 256mb
+    environment:
+      REDISCLI_AUTH: jarvis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 3
