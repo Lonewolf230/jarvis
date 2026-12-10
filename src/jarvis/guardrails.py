@@ -8,7 +8,7 @@ import uuid
 from collections import Counter
 
 from detect_secrets.core.scan import scan_line
-from detect_secrets.settings import transient_settings
+from detect_secrets.settings import configure_settings_from_baseline
 
 from jarvis.llm_utils import client
 from jarvis.logger import setup_logger
@@ -36,13 +36,16 @@ DETECTORS = {"plugins_used": [{"name": n + "Detector"} for n in (
     "Slack", "Softlayer", "SquareOAuth", "Stripe", "TelegramBotToken", "TwilioKey")]}
 
 
+# set once, at import: the list never changes, so there is nothing to set and restore per call (transient_settings does that,
+# and it also clears the library's caches every time, so concurrent request threads could scan with the wrong settings)
+configure_settings_from_baseline(DETECTORS)
+
+
 def _library_hits(text: str) -> list[tuple[str, str]]:
     '''
         (secret type, matched value) for every format detect-secrets knows. It scans one line at a time.
     '''
-    # shortcut: transient_settings changes a process-wide setting, so this is not thread-safe; lock it when FastAPI serves requests in threads
-    with transient_settings(DETECTORS):
-        return [(s.type, s.secret_value) for line in text.splitlines() for s in scan_line(line)]
+    return [(s.type, s.secret_value) for line in text.splitlines() for s in scan_line(line)]
 
 
 def _entropy(s: str) -> float:

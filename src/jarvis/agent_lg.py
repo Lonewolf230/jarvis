@@ -88,11 +88,11 @@ def approve_node(state: MessagesState,config: RunnableConfig) -> Command[Literal
             continue
         if mode == "safe" and call["name"] in SENSITIVE and interrupt({"action": call["name"], "args": call["args"]}) != "yes":
             approval_logger.info(f"User declined tool call: {call['name']}")
-            denied = [ToolMessage(content="The user declined this call. Nothing was run.", tool_call_id=c["id"]) for c in calls]
+            denied = [ToolMessage(content="The user declined this call. Nothing was run. Do not make this call again unless the user asks again.", tool_call_id=c["id"], name=c["name"]) for c in calls]
             return Command(goto="agent", update={"messages": denied})
         if mode == "read_only" and call["name"] in MODES["read_only"]["deny"]:
             approval_logger.info(f"Tool call blocked in read-only mode: {call['name']}")
-            denied = [ToolMessage(content="This call was blocked in the current mode. Nothing was run. The user can change modes, so try again if they ask again.", tool_call_id=c["id"]) for c in calls]
+            denied = [ToolMessage(content="This call was blocked in the current mode. Nothing was run. The user can change modes, so try again if they ask again.", tool_call_id=c["id"], name=c["name"]) for c in calls]
             return Command(goto="agent", update={"messages": denied})
     approval_logger.info(f"User approved tool calls: {[c['name'] for c in calls if mode != 'auto']}")
     return Command(goto="tools")

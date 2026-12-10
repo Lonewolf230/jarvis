@@ -22,5 +22,6 @@ company_policy*/
 northstar*/
 postgres_data/
 redis_data/
+localstack_data/
 evals/results/
 evals/.vault_tmp/

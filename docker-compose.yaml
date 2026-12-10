@@ -49,7 +49,7 @@ services:
       - 6379:6379
     volumes:
       - ./redis_data:/data
-    command: redis-server --requirepass jarvis --maxmemory 256mb
+    command: redis-server --requirepass jarvis --maxmemory 256mb --maxmemory-policy allkeys-lru
     environment:
       REDISCLI_AUTH: jarvis
     healthcheck:
@@ -58,3 +58,13 @@ services:
       timeout: 5s
       retries: 3
 
+  localstack:
+    image: localstack/localstack
+    container_name: localstack-jarvis
+    ports:
+      - 4566:4566
+    environment:
+      SERVICES: s3,sqs
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_API_KEY}
+    volumes:
+      - ./localstack_data:/var/lib/localstack
